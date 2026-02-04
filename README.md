@@ -36,7 +36,6 @@ python main.py
 
 - Python 3.7+
 - ffmpeg（用于音频分割功能）
-- tk（通常随 Python 一起安装）
 
 ## 项目结构
 
@@ -67,3 +66,4 @@ cue-tool/
 ## 许可证
 
 MIT License
+
