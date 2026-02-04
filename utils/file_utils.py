@@ -4,7 +4,6 @@
 """文件工具模块"""
 
 import os
-import re
 
 
 def clean_filename(filename):

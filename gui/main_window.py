@@ -3,19 +3,15 @@
 
 """主窗口模块"""
 
+import logging
 import tkinter as tk
 from tkinter import filedialog, ttk, messagebox
-from threading import Thread
-
-from cue_tool.cue_parser import extract_details_from_cue_file
-from cue_tool.lyrics_downloader import download_lyrics
-from cue_tool.audio_splitter import split_file_func
-from cue_tool.metadata_extractor import extract_song_titles_and_singers_from_folder
 
 from gui.create_tab import CreateTab
 from gui.parse_tab import ParseTab
 from gui.split_tab import SplitTab
 from gui.download_tab import DownloadTab
+from utils.logger import setup_logger
 
 
 class CueToolApp(tk.Frame):
@@ -31,6 +27,9 @@ class CueToolApp(tk.Frame):
         self.style.configure("TLabel", font=("SimHei", 10))
         self.style.configure("TButton", font=("SimHei", 10))
         self.style.configure("TProgressbar", thickness=25)
+
+        # 初始化 logger
+        self.logger = setup_logger(name='cue_tool', level=logging.INFO)
 
         # 共享变量
         self.cue_path_var = tk.StringVar()

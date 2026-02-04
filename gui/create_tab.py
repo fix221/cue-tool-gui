@@ -4,7 +4,7 @@
 """创建CUE标签页模块"""
 
 import tkinter as tk
-from tkinter import filedialog, ttk, messagebox
+from tkinter import ttk, messagebox
 import os
 
 from cue_tool.metadata_extractor import extract_song_titles_and_singers_from_folder

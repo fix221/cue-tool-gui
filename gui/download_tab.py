@@ -4,7 +4,7 @@
 """下载歌词标签页模块"""
 
 import tkinter as tk
-from tkinter import filedialog, ttk
+from tkinter import filedialog, ttk,messagebox
 from threading import Thread
 
 from cue_tool.lyrics_downloader import download_lyrics
@@ -78,8 +78,14 @@ class DownloadTab:
             return
 
         # 获取输出目录
-        output_dir = self.output_path_var.get() if self.output_var.get() else None
+        # output_dir = self.output_path_var.get() if self.output_var.get() else self.app.cue_path_var.get()
+        #output_dir获取优先级为：1.指定输出目录 2.cue文件所在目录 3.创建cue文件时指定目录
+        output_dir = self.output_path_var.get() if self.output_var.get() else (self.app.cue_path_var.get() if self.app.cue_path_var.get() else self.app.folder_path_var.get())
+        #用logging记录输出目录
+        # 带日志文件的配置
+        self.app.logger.info(f"输出目录: {output_dir}")
 
+        # self.app.logger.info(f"输出目录: {output_dir}")
         # 重置进度条
         self.progress_var.set(0)
 
@@ -92,7 +98,7 @@ class DownloadTab:
         """下载歌词的线程函数"""
         try:
             self.status_var.set("开始下载歌词...")
-            from tkinter import messagebox
+            
             download_lyrics(
                 song_titles,
                 song_singers,
