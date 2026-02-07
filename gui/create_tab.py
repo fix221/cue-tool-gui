@@ -8,6 +8,7 @@ from tkinter import ttk, messagebox
 import os
 
 from cue_tool.metadata_extractor import extract_song_titles_and_singers_from_folder
+from cue_tool.cue_creator import create_cue_file, merge_audio_files
 
 
 class CreateTab:
@@ -93,7 +94,22 @@ class CreateTab:
         self.status_var.set("正在解析文件夹...")
         self.app.root.update_idletasks()
 
-        # 解析文件夹
+        # 获取音频文件列表
+        audio_extensions = ('.mp3', '.wav', '.flac', '.ape', '.m4a')
+        audio_files = [f for f in os.listdir(folder_path)
+                      if f.lower().endswith(audio_extensions)]
+        audio_files.sort()
+
+        if not audio_files:
+            messagebox.showerror("错误", "文件夹中没有找到音频文件")
+            self.status_var.set("就绪")
+            return
+
+        # 存储音频文件列表
+        self.audio_files = audio_files
+        self.app.logger.info(f"找到 {len(audio_files)} 个音频文件")
+
+        # 解析文件夹获取歌曲信息
         song_titles, song_singers = extract_song_titles_and_singers_from_folder(folder_path)
 
         if not song_titles:
@@ -114,4 +130,85 @@ class CreateTab:
 
     def create_cue_file(self):
         """创建CUE文件"""
-        messagebox.showinfo("提示", "此功能正在开发中")
+        cue_path = self.app.cue_path_var.get()
+        folder_path = self.app.folder_path_var.get()
+
+        # 检查是否已解析歌曲信息
+        if not hasattr(self.app, 'song_titles_create') or not self.app.song_titles_create:
+            messagebox.showwarning("警告", "请先解析文件夹获取歌曲信息")
+            return
+
+        # 检查CUE文件路径
+        if not cue_path:
+            messagebox.showwarning("警告", "请指定CUE文件保存路径")
+            return
+
+        # 检查文件夹路径
+        if not folder_path:
+            messagebox.showwarning("警告", "请选择音频文件所在的文件夹")
+            return
+
+        # 检查音频文件列表
+        if not hasattr(self, 'audio_files') or not self.audio_files:
+            messagebox.showwarning("警告", "请先解析文件夹")
+            return
+
+        try:
+            self.status_var.set("正在合并音频文件...")
+            self.app.root.update_idletasks()
+
+            # 获取歌曲信息
+            song_titles = self.app.song_titles_create
+            song_singers = self.app.song_singers_create
+
+            # 使用文件夹名作为专辑标题
+            album_title = os.path.basename(folder_path)
+
+            # 生成合并后的音频文件路径
+            merged_audio_path = os.path.splitext(cue_path)[0] + ".flac"
+            merged_audio_name = os.path.basename(merged_audio_path)
+
+            # 合并音频文件
+            audio_file_paths = [os.path.join(folder_path, f) for f in self.audio_files]
+            self.app.logger.info(f"开始合并 {len(audio_file_paths)} 个音频文件")
+
+            success, durations = merge_audio_files(audio_file_paths, merged_audio_path)
+
+            if not success:
+                messagebox.showerror("错误", "合并音频文件失败，请检查ffmpeg是否已安装")
+                self.status_var.set("合并失败")
+                return
+
+            # 计算每首歌的开始时间
+            start_times = [0]
+            for i in range(1, len(durations)):
+                start_times.append(sum(durations[:i]))
+
+            self.app.logger.info(f"合并完成，共 {sum(durations):.2f} 秒")
+
+            # 创建 CUE 文件
+            self.status_var.set("正在创建CUE文件...")
+            self.app.root.update_idletasks()
+
+            success = create_cue_file(
+                output_path=cue_path,
+                album_title=album_title,
+                performer=song_singers[0] if song_singers else "未知艺术家",
+                song_titles=song_titles,
+                song_singers=song_singers,
+                start_times=start_times,
+                audio_file=merged_audio_name
+            )
+
+            if success:
+                self.status_var.set("创建成功！")
+                messagebox.showinfo("成功", f"CUE文件已创建:\n{cue_path}\n\n合并后的音频:\n{merged_audio_path}")
+                self.app.logger.info(f"CUE文件创建成功: {cue_path}")
+            else:
+                self.status_var.set("创建CUE失败")
+                messagebox.showerror("错误", "创建CUE文件时出错，请查看日志")
+
+        except Exception as e:
+            self.status_var.set("创建过程中出错")
+            messagebox.showerror("错误", f"创建CUE文件时出错: {str(e)}")
+            self.app.logger.error(f"创建CUE文件出错: {e}")

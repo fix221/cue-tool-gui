@@ -1,51 +1,59 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-
-"""元数据提取模块"""
-
+from mutagen import File
 import os
 import logging
-from mutagen.mp3 import MP3
-from mutagen.flac import FLAC
 
 logger = logging.getLogger(__name__)
 
 
+def read_audio_metadata(path):
+    """
+    使用 mutagen easy tags 读取音频元数据
+    """
+    audio = File(path, easy=True)
+    if audio is None or not audio.tags:
+        return None
+
+    tags = audio.tags
+
+    def get(key):
+        value = tags.get(key, [""])
+        return value[0].strip() if value else ""
+
+    return {
+        "title": get("title"),
+        "artist": get("artist"),
+        "album": get("album"),
+        "albumartist": get("albumartist") or get("artist"),
+        "date": get("date"),
+        "genre": get("genre"),
+        "tracknumber": get("tracknumber"),
+        "tracktotal": get("tracktotal"),
+        "duration": getattr(audio.info, "length", 0.0),
+    }
+
 def extract_song_titles_and_singers_from_folder(folder_path):
-    """
-    从文件夹中提取歌曲标题和歌手信息
-
-    Args:
-        folder_path: 文件夹路径
-
-    Returns:
-        tuple: (歌曲标题列表, 歌手列表)
-    """
     song_titles = []
     singers = []
 
-    for file_name in os.listdir(folder_path):
-        if file_name.endswith('.mp3'):
-            song_path = os.path.join(folder_path, file_name)
-            logging.info(song_path)
+    for file_name in sorted(os.listdir(folder_path)):
+        song_path = os.path.join(folder_path, file_name)
 
-            audio = MP3(song_path)
-            title = audio["TIT2"].text[0]
-            artist = audio["TPE1"].text[0]
-            album = audio["TALB"].text[0]
-            duration = audio.info.length
-            logging.info(f"{title} - {artist} - {album} - {duration}")
+        if not os.path.isfile(song_path):
+            continue
 
-        elif file_name.endswith('.flac'):
-            song_path = os.path.join(folder_path, file_name)
-            audio = FLAC(song_path)
-            title = audio["TITLE"][0]
-            artist = audio["ARTIST"][0]
-            album = audio["ALBUM"][0]
-            duration = audio.info.length
-            logging.info(f"{title} - {artist} - {album} - {duration}")
+        meta = read_audio_metadata(song_path)
+        if not meta:
+            logger.warning(f"跳过无法解析的文件: {song_path}")
+            continue
 
-            song_titles.append(title)
-            singers.append(artist)
+        title = meta["title"]
+        artist = meta["artist"]
+
+        logger.info(
+            f"{file_name} | {title} - {artist} | {meta['album']} | {meta['duration']:.2f}s"
+        )
+
+        song_titles.append(title)
+        singers.append(artist)
 
     return song_titles, singers
