@@ -13,8 +13,7 @@
 
 - MP3
 - FLAC
-- WAV
-- 其他 ffmpeg 支持的格式
+- WAV（不支持读取wav元数据）
 
 ## 安装依赖
 

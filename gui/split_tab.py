@@ -4,7 +4,7 @@
 """分割文件标签页模块"""
 
 import tkinter as tk
-from tkinter import filedialog, ttk
+from tkinter import filedialog, ttk,messagebox
 from threading import Thread
 
 from cue_tool.audio_splitter import split_file_func
@@ -88,7 +88,7 @@ class SplitTab:
         """分割文件的线程函数"""
         try:
             self.status_var.set("开始分割文件...")
-            from tkinter import messagebox
+            
             split_file_func(
                 self.app.cue_path_var.get(),
                 output_dir,
